@@ -2,6 +2,7 @@
 
 Run from the repository root:
     python3 10/images/geometry_slide_figures.py
+    python3 10/images/geometry_slide_figures.py --only local-frame coast-orbit rotation-pad launch-meridian
 
 All vectors, angles, curves and labels come from geometry_diagrams.py.
 Only the canvas, text sizes and output crops change. Individual panels
@@ -9,6 +10,7 @@ omit the common formulas below the handbook's drawings; these formulas
 are set in TeX on the corresponding slides. Handbook outputs are untouched.
 """
 from pathlib import Path
+import argparse
 import os
 import sys
 
@@ -30,10 +32,13 @@ import geometry_diagrams as geometry
 
 PAPER = "#FBF9F3"
 INK = "#302B28"
+SELECTED_OUTPUTS = None
 
 
 def output(fig, name, axes=None):
     """Save an entire layout or a vector crop around the selected axes."""
+    if SELECTED_OUTPUTS is not None and name not in SELECTED_OUTPUTS:
+        return
     visibility = [(ax, ax.get_visible()) for ax in fig.axes]
     if axes is not None:
         for ax in fig.axes:
@@ -124,6 +129,17 @@ def save_slide(fig, stem):
     elif stem == "rotation":
         output(fig, "geometry-rotation-pad-slide", axes[:1])
         output(fig, "geometry-rotation-air-slide", axes[1:])
+    elif stem == "launch-meridian":
+        for text in axes[0].texts:
+            if text.get_text() == r"$\mathbf{e}_N$":
+                text.set_position((.40, 1.43))
+                text.set_horizontalalignment("center")
+            elif text.get_text() == "$P$":
+                x, y = text.get_position()
+                text.set_position((x - .08, y + .08))
+            elif text.get_text() == "$O$":
+                text.set_verticalalignment("top")
+        output(fig, "geometry-launch-meridian-slide", axes)
     elif stem == "launch-plane":
         output(fig, "geometry-launch-plane-earth-slide", axes[:1])
         output(fig, "geometry-launch-plane-local-slide", axes[1:])
@@ -148,7 +164,26 @@ def save_slide(fig, stem):
     plt.close(fig)
 
 
-def main():
+FIGURES = (
+    (geometry.orbits, ("orbits",)),
+    (geometry.local_frame, ("local-frame",)),
+    (geometry.sequence, ("sequence-frames", "sequence-path")),
+    (geometry.gravity_turn, ("gravity-turn",)),
+    (geometry.staging, ("staging",)),
+    (geometry.coast_insertion, ("coast-orbit",)),
+    (geometry.rotation, ("rotation-pad", "rotation-air")),
+    (geometry.launch_plane, ("launch-plane-earth", "launch-plane-local")),
+    (geometry.launch_meridian, ("launch-meridian",)),
+    (geometry.launch_window, ("launch-window-plane", "launch-window-top")),
+)
+
+
+def main(only=None):
+    global SELECTED_OUTPUTS
+    previous_selection = SELECTED_OUTPUTS
+    SELECTED_OUTPUTS = None if only is None else {
+        f"geometry-{name}-slide" for name in only
+    }
     original_out, original_save = geometry.OUT, geometry.save
     original_ink = geometry.C["ink"]
     geometry.OUT = WORK  # orbits() writes its own illustrative JSON here.
@@ -159,16 +194,17 @@ def main():
                              "axes.facecolor": PAPER,
                              "text.color": INK,
                              "axes.labelcolor": INK}):
-            for draw in (geometry.orbits, geometry.local_frame,
-                         geometry.sequence, geometry.gravity_turn,
-                         geometry.staging, geometry.coast_insertion,
-                         geometry.rotation, geometry.launch_plane,
-                         geometry.launch_window):
-                draw()
+            for draw, names in FIGURES:
+                if only is None or set(only).intersection(names):
+                    draw()
     finally:
         geometry.OUT, geometry.save = original_out, original_save
         geometry.C["ink"] = original_ink
+        SELECTED_OUTPUTS = previous_selection
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", nargs="+",
+                        choices=sorted({name for _, names in FIGURES for name in names}))
+    main(parser.parse_args().only)

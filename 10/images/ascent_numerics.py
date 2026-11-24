@@ -200,6 +200,7 @@ def figures(report,cases):
  for font in Path('/usr/share/fonts/truetype/paratype').glob('PTF*.ttf'):
   font_manager.fontManager.addfont(str(font))
  from matplotlib.ticker import MaxNLocator
+ from mpl_toolkits.axes_grid1.inset_locator import mark_inset
  plt.rcParams.update({'font.family':'PT Serif','mathtext.fontset':'stix','mathtext.rm':'PT Serif','mathtext.it':'PT Serif:italic','mathtext.bf':'PT Serif:bold','font.size':13,'axes.labelsize':13.,'axes.titlesize':14.,'legend.fontsize':11.,
  'xtick.labelsize':11.5,'ytick.labelsize':11.5,'axes.spines.top':False,'axes.spines.right':False,'axes.grid':True,'grid.alpha':.18,'grid.linewidth':.6,
  'figure.facecolor':'white','axes.facecolor':'white','savefig.facecolor':'white','pdf.fonttype':42,'ps.fonttype':42})
@@ -213,6 +214,12 @@ def figures(report,cases):
  def shade(ax):
   for x in [T1,T1+p[0],T1+p[0]+p[1]]:ax.axvline(x,color='#8A9298',lw=.7,ls='--',alpha=.7)
   ax.set_xlim(0,tf)
+ def phase_labels(ax,bounds=None,names=None):
+  """Name the time intervals above a plot without covering the curves."""
+  if bounds is None:bounds=[0,T1,T1+p[0],T1+p[0]+p[1],tf]
+  if names is None:names=['Работа первой\nступени','Первый активный\nучасток второй\nступени','Пассивный\nподъём','Довыведение']
+  for a,b,name in zip(bounds[:-1],bounds[1:],names):
+   ax.text((a+b)/2,1.045,name,transform=ax.get_xaxis_transform(),ha='center',va='bottom',fontsize=10.5,color='#25323F',linespacing=1.1)
  def stacked(n,height=8.):
   fig,axs=plt.subplots(n,1,figsize=(9.3,height),sharex=True,layout='constrained')
   axs=np.atleast_1d(axs)
@@ -223,13 +230,24 @@ def figures(report,cases):
  for mode,label,c in zip(['vertical','pitch','turn','raise','coast','circularize'],labels,colors):
   m=d['mode']==mode;ax.plot(RE*d['phi'][m],d['height'][m],color=c,lw=2.8,label=label)
  ax.axhline(TARGET_H,color=PALETTE[0],lw=1,ls=':');ax.set(xlabel='Дальность по поверхности, км',ylabel='Высота, км')
- ax.legend(loc='lower right',ncol=2);save(fig,'ascent-trajectory')
+ zoom=ax.inset_axes([.54,.11,.42,.45])
+ for mode,c in zip(['vertical','pitch','turn'],colors[:3]):
+  m=d['mode']==mode;zoom.plot(RE*d['phi'][m],d['height'][m],color=c,lw=2.8)
+ zoom.set(xlim=(-.06,1.3),ylim=(-.15,6.5),xlabel='Дальность, км',ylabel='Высота, км')
+ zoom.tick_params(labelsize=9);zoom.xaxis.label.set_size(10);zoom.yaxis.label.set_size(10)
+ zoom.set_title('Начало движения',fontsize=11,pad=5)
+ zoom.annotate('Вертикальный\nподъём',xy=(0,.14),xytext=(.28,.6),fontsize=9.5,color=colors[0],arrowprops=dict(arrowstyle='-',color=colors[0],lw=.8),ha='left')
+ zoom.annotate('Начальный\nразворот',xy=(.15,1.8),xytext=(.62,2.1),fontsize=9.5,color=colors[1],arrowprops=dict(arrowstyle='-',color=colors[1],lw=.8),ha='left')
+ zoom.annotate('Гравитационный\nразворот',xy=(.9,4.8),xytext=(.05,5.55),fontsize=9.5,color=colors[2],arrowprops=dict(arrowstyle='-',color=colors[2],lw=.8),ha='left')
+ mark_inset(ax,zoom,loc1=2,loc2=3,fc='none',ec='#5A6166',lw=.8)
+ ax.legend(loc='upper left',ncol=2);save(fig,'ascent-trajectory')
  fig,axs=stacked(3,9.)
  axs[0].plot(t,d['height'],lw=2,color=PALETTE[0]);axs[0].axhline(TARGET_H,lw=1,ls=':',color=PALETTE[4]);axs[0].set_ylabel('Высота, км')
  axs[1].plot(t,d['vr'],lw=2,color=PALETTE[2],label=r'$V_r$');axs[1].plot(t,d['vt'],lw=2,color=PALETTE[1],label=r'$V_t$');axs[1].axhline(VC,lw=1,ls=':',color=PALETTE[4]);axs[1].set_ylabel('Скорость, км/с');axs[1].legend(loc='upper left',ncol=2)
  axs[2].plot(t,d['gamma'],lw=2,color=PALETTE[0],label=r'$\gamma$ — траектория')
  th=d['theta'].copy();th[d['mode']=='coast']=np.nan
  axs[2].plot(t,th,lw=1.6,color=PALETTE[2],label=r'$\theta$ — тяга');axs[2].set_ylabel('Угол, град');axs[2].legend(loc='upper right')
+ phase_labels(axs[0])
  save(fig,'ascent-state-history')
  fig,axs=stacked(3,8.5)
  axs[0].plot(t,d['z'][4]/1000,lw=2,color=PALETTE[0]);axs[0].set_ylabel('Масса, т')
@@ -237,14 +255,16 @@ def figures(report,cases):
  axs[2].plot(t,d['load'],lw=2,color=PALETTE[2]);axs[2].axhline(CONSTRAINTS['max_thrust_load_g0'],ls=':',color=PALETTE[4],label='Учебное ограничение');axs[2].set_ylabel(r'$F/(mg_0)$');axs[2].legend(loc='upper left')
  save(fig,'ascent-propulsion')
  fig,axs=plt.subplots(2,1,figsize=(9.3,6.5),sharex=True,layout='constrained')
- early=t<=T1
+ early=np.isin(d['mode'],['vertical','pitch','turn'])
  axs[0].plot(t[early],d['dynamic_pressure'][early]/1000,lw=2,color=PALETTE[0]);axs[0].axhline(50.,color=PALETTE[4],ls=':',label='50 кПа');axs[0].set_ylabel(r'$q_{\rm dyn}$, кПа');axs[0].legend(loc='upper right')
  axs[1].plot(t[early],d['qalpha'][early]/1000,lw=2,color=PALETTE[2]);axs[1].set_ylabel(r'$q_{\rm dyn}|\alpha|$, кПа·рад');axs[1].set_xlabel('Время от старта, с')
  for ax in axs:ax.set_xlim(0,T1);ax.axvline(TV,color='#8A9298',ls='--',lw=.7);ax.axvline(TV+TP,color='#8A9298',ls='--',lw=.7)
+ phase_labels(axs[0],bounds=[0,TV,TV+TP,T1],names=['Вертикальный\nподъём','Начальный\nразворот','Гравитационный\nразворот'])
  save(fig,'ascent-aeroloads')
  fig,axs=stacked(2,6.8)
  axs[0].plot(t,d['perigee'],lw=2,color=PALETTE[0],label='Перигей');axs[0].plot(t,d['apogee'],lw=2,color=PALETTE[2],label='Апогей');axs[0].axhline(0,color='#777',lw=.8);axs[0].axhline(TARGET_H,ls=':',color=PALETTE[4],lw=.9);axs[0].set_ylabel('Высота апсиды, км');axs[0].legend(loc='lower right',ncol=2)
  axs[1].plot(t,d['energy'],lw=2,color=PALETTE[1]);axs[1].set_ylabel(r'$\mathcal{E}$, км²/с²')
+ phase_labels(axs[0])
  save(fig,'ascent-osculating-orbit')
  fig,axs=stacked(2,6.5)
  for k,(name,label,col) in enumerate([('steep','Круче: разворот на 16°',PALETTE[3]),('nominal','Номинал: 20°',PALETTE[0]),('shallow','Пологее: разворот на 24°',PALETTE[2])]):

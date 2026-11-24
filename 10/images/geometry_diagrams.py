@@ -110,15 +110,15 @@ def local_frame():
     """Global polar angle and the same local orbital frame in one geometry.
 
     Positive X points right and varphi grows counterclockwise.
-    The requested local view has e_r up-left and e_t up-right:
-    e_r=(cos(varphi),sin(varphi)), e_t=(sin(varphi),-cos(varphi)).
-    Thus d e_r/d varphi=-e_t in this particular view.
+    The radius vector makes an acute angle with X. The transverse
+    direction e_t=(-sin(varphi),cos(varphi)) points towards increasing
+    varphi, so d e_r/d varphi=e_t.
     """
     fig,ax=plt.subplots(figsize=(8.4,6.1))
     fig.subplots_adjust(left=.025,right=.99,bottom=.14,top=.98)
-    polar=np.deg2rad(122.)
+    polar=np.deg2rad(58.)
     er=np.array([np.cos(polar),np.sin(polar)])
-    et=np.array([np.sin(polar),-np.cos(polar)])
+    et=np.array([-np.sin(polar),np.cos(polar)])
     P=4.3*er
     gamma,theta=np.deg2rad([25.,52.]);speed=3.3
     V=speed*(np.cos(gamma)*et+np.sin(gamma)*er)
@@ -165,21 +165,21 @@ def local_frame():
     ax.text(*(P+V+np.array([.13,.10])),r"$\mathbf{V}$",ha="left",va="bottom",color=C["orange"],fontsize=19)
     ax.text(*(P+U+np.array([-.11,.04])),r"$\mathbf{u}$",ha="right",va="bottom",color=C["blue"],fontsize=19)
 
-    tangent_angle=np.rad2deg(polar)-90
-    velocity_angle=tangent_angle+np.rad2deg(gamma)
-    thrust_angle=tangent_angle+np.rad2deg(theta)
-    arc(ax,.88,tangent_angle,thrust_angle,"blue",p=P)
-    arc(ax,1.57,tangent_angle,velocity_angle,"orange",p=P)
-    arc(ax,2.17,velocity_angle,thrust_angle,"purple",p=P)
+    tangent_angle=np.rad2deg(polar)+90
+    velocity_angle=tangent_angle-np.rad2deg(gamma)
+    thrust_angle=tangent_angle-np.rad2deg(theta)
+    arc(ax,.88,thrust_angle,tangent_angle,"blue",p=P)
+    arc(ax,1.57,velocity_angle,tangent_angle,"orange",p=P)
+    arc(ax,2.17,thrust_angle,velocity_angle,"purple",p=P)
     def label_at(radius,angle,label,col):
         direction=np.array([np.cos(np.deg2rad(angle)),np.sin(np.deg2rad(angle))])
         ax.text(*(P+radius*direction),label,color=C[col],fontsize=18,ha="center",va="center")
-    label_at(1.06,70,r"$\theta$","blue")
-    label_at(1.83,44,r"$\gamma$","orange")
-    label_at(2.36,70,r"$\beta$","purple")
+    label_at(1.06,110,r"$\theta$","blue")
+    label_at(1.83,136,r"$\gamma$","orange")
+    label_at(2.36,110,r"$\beta$","purple")
     ax.plot(*P,"o",color=C["ink"],ms=4.5)
     ax.text(*(P+np.array([-.20,-.12])),"$P$",ha="right",va="top",fontsize=16)
-    off(ax,(-4.6,3.9),(-.65,7.15))
+    off(ax,(-3.9,4.6),(-.65,7.15))
     fig.text(.5,.035,r"$\beta=\theta-\gamma,\qquad V_r=V\sin\gamma,\qquad V_t=V\cos\gamma$",ha="center",fontsize=17)
     save(fig,"local-frame")
 
@@ -330,23 +330,26 @@ def staging():
 def coast_insertion():
     fig,(ax,bx)=plt.subplots(1,2,figsize=(9,4.4),gridspec_kw={"width_ratios":[1.45,1]})
     fig.subplots_adjust(left=.01,right=.99,bottom=.16,top=.94,wspace=.10)
-    ra,rp,re=1.65,1.0,.76;a=(ra+rp)/2;e=(ra-rp)/(ra+rp);b=a*np.sqrt(1-e*e)
+    ra,rp,re=1.65,.50,.76;a=(ra+rp)/2;e=(ra-rp)/(ra+rp);b=a*np.sqrt(1-e*e)
     ph=np.linspace(-np.pi,np.pi,501)
-    ax.add_patch(Circle((0,0),re,fc=C["earth"],ec=C["grey"],lw=.8))
     ax.plot(ra*np.cos(ph),ra*np.sin(ph),color=C["blue"],lw=1.6)
     E=np.linspace(-np.pi,np.pi,600)
     ax.plot(a*e+a*np.cos(E),b*np.sin(E),color=C["light"],lw=1.0)
-    Ec=np.linspace(-2.0,0,160)
+    # Show the suborbital coast all the way from its surface crossing.
+    # The part of the osculating ellipse inside Earth is hidden by the disk.
+    ax.add_patch(Circle((0,0),re,fc=C["earth"],ec=C["grey"],lw=.8,zorder=3))
+    E_surface=-np.arccos((re/a-1)/e)
+    Ec=np.linspace(E_surface,0,240)
     xx=a*e+a*np.cos(Ec);yy=b*np.sin(Ec)
-    ax.plot(xx,yy,color=C["orange"],lw=2.7)
-    j=90;arrow(ax,(xx[j],yy[j]),np.array([xx[j+8]-xx[j],yy[j+8]-yy[j]]),"orange",lw=2.4,scale=12)
+    ax.plot(xx,yy,color=C["orange"],lw=2.7,zorder=4)
+    j=135;arrow(ax,(xx[j],yy[j]),np.array([xx[j+10]-xx[j],yy[j+10]-yy[j]]),"orange",lw=2.4,scale=12)
     ax.plot(ra,0,"o",color=C["ink"],ms=4.5)
     ax.plot([0,ra],[0,0],color=C["grey"],lw=.9,ls="--")
     ax.text(ra+.08,-.18,"Апогей",ha="left",va="top",fontsize=12)
     arrow(ax,(ra,0),(0,.7),"orange",lw=2)
     ax.text(ra+.08,.58,r"$\mathbf{V}^-$",color=C["orange"],fontsize=14)
-    ax.text(.55,-1.39,"Пассивная дуга",color=C["orange"],fontsize=12,ha="center")
-    ax.text(-1.58,1.38,"Целевая окружность",color=C["blue"],fontsize=12)
+    ax.text(.25,-1.18,"Пассивная дуга",color=C["orange"],fontsize=12,ha="center")
+    ax.text(-1.82,1.75,"Целевая окружность",color=C["blue"],fontsize=12)
     ax.text(.83,.12,r"$r_a$",color=C["grey"],fontsize=13)
     off(ax,(-1.95,2.6),(-1.82,1.9))
     arrow(bx,(0,0),(0,2.5),"blue",lw=4,scale=16)
@@ -460,6 +463,13 @@ def rotation():
     qp=pr(np.array([Q,P]));gx.plot(qp[:,0],qp[:,1],color=C["grey"],lw=1.1,ls="--")
     gx.plot(*pr(P),"o",color=C["ink"],ms=5,zorder=10)
     arrow(gx,pr(P),pr(.79*ee),"blue",lw=2.5,scale=15)
+    arrow(gx,pr(P),pr(.34*ee),"orange",lw=2.2,scale=12,zorder=8)
+    east_label=pr(P+.34*ee)
+    gx.text(east_label[0]+.02,east_label[1]-.17,r"$\mathbf{e}_E$",
+            color=C["orange"],fontsize=15,ha="center")
+    arrow(gx,pr(P),pr(.70*k),"ink",lw=1.8,scale=12)
+    k_label=pr(P+.70*k)
+    gx.text(k_label[0]+.07,k_label[1]+.02,r"$\mathbf{k}$",fontsize=15)
     label=pr(P+.82*ee)
     gx.text(label[0]-.04,label[1]+.13,r"$\mathbf{V}_0$",color=C["blue"],fontsize=17,ha="center")
     gx.text(label[0]+.06,label[1]-.18,"восток",color=C["blue"],fontsize=13,ha="center")
@@ -499,6 +509,43 @@ def rotation():
     fig.text(.755,.035,r"$\mathbf{V}=\mathbf{V}_{\rm air}+\mathbf{\omega}_E\times\mathbf{R}$",
              ha="center",fontsize=16)
     save(fig,"rotation")
+
+def launch_meridian():
+    """Meridian section: north, radial direction and the rotation axis."""
+    fig,ax=plt.subplots(figsize=(6.0,4.25))
+    fig.subplots_adjust(left=.04,right=.98,bottom=.16,top=.98)
+    phi=np.deg2rad(35)
+    er=np.array([np.cos(phi),np.sin(phi)])
+    en=np.array([-np.sin(phi),np.cos(phi)])
+    k=np.array([0.,1.]);P=er
+    ax.add_patch(Circle((0,0),1,fc=C["earth"],ec=C["grey"],lw=.8))
+    arrow(ax,(-1.12,0),(2.28,0),"grey",lw=.9,scale=10)
+    arrow(ax,(0,-1.12),(0,2.40),"grey",lw=.9,scale=10)
+    ax.text(.05,1.28,"$Z$",color=C["grey"],fontsize=15)
+    ax.text(1.17,-.08,"экватор",color=C["grey"],fontsize=12,ha="left")
+    arrow(ax,(0,0),P,"ink",lw=1.2,scale=10)
+    ax.text(-.06,-.10,"$O$",ha="right",fontsize=14)
+    arc(ax,.35,0,np.rad2deg(phi),"purple")
+    ax.text(.46*np.cos(phi/2),.46*np.sin(phi/2),r"$\phi$",
+            color=C["purple"],fontsize=16,ha="center",va="center")
+    for v,length,col,name,offset in [
+        (er,.76,"blue",r"$\mathbf{e}_r$",(.06,.02)),
+        (en,.76,"teal",r"$\mathbf{e}_N$",(-.10,.03)),
+        (k,.88,"ink",r"$\mathbf{k}$",(.06,.01))]:
+        arrow(ax,P,length*v,col,lw=2,scale=13)
+        ax.text(*(P+length*v+np.asarray(offset)),name,color=C[col],
+                fontsize=16,ha="left",va="center")
+    # With x right and Z up, local east points away from the reader.
+    ax.add_patch(Circle(P,.045,fc="white",ec=C["orange"],lw=1.3,zorder=12))
+    d=.024
+    ax.plot([P[0]-d,P[0]+d],[P[1]-d,P[1]+d],color=C["orange"],lw=1.2,zorder=13)
+    ax.plot([P[0]-d,P[0]+d],[P[1]+d,P[1]-d],color=C["orange"],lw=1.2,zorder=13)
+    ax.text(P[0]-.06,P[1]-.11,"$P$",fontsize=14,ha="right")
+    ax.text(P[0]+.12,P[1]-.13,r"$\mathbf{e}_E$",color=C["orange"],fontsize=16)
+    off(ax,(-1.18,1.75),(-1.14,1.63))
+    fig.text(.5,.055,r"$\mathbf{k}=\sin\phi\,\mathbf{e}_r+\cos\phi\,\mathbf{e}_N$",
+             ha="center",fontsize=16)
+    save(fig,"launch-meridian")
 
 def launch_window():
     """The target plane in 3D and its trace in a top view along +Z."""
@@ -615,5 +662,5 @@ def geometry_reference_numbers():
 
 if __name__ == "__main__":
     orbits();local_frame();sequence();gravity_turn();staging()
-    coast_insertion();launch_plane();rotation();launch_window();geometry_reference_numbers()
-    print("Wrote 9 geometric PDF figures and geometry-example.json")
+    coast_insertion();launch_plane();rotation();launch_meridian();launch_window();geometry_reference_numbers()
+    print("Wrote 10 geometric PDF figures and geometry-example.json")

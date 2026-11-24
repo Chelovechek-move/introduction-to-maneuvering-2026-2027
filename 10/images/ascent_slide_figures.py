@@ -21,6 +21,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.ticker import MaxNLocator
+from mpl_toolkits.axes_grid1.inset_locator import mark_inset
 
 for font in Path("/usr/share/fonts/truetype/paratype").glob("PTF*.ttf"):
     font_manager.fontManager.addfont(str(font))
@@ -83,17 +84,53 @@ def time_axis(ax):
     ax.set_xticks([0, 200, 400, 600])
 
 
+def phase_labels(ax, bounds=None, names=None, fontsize=10.5, positions=None):
+    """Name the manual's time intervals above the unchanged curves."""
+    if bounds is None:
+        bounds = [0, *EDGES, TF]
+    if names is None:
+        names = ["Работа\nпервой\nступени", "Первый активный\nучасток второй\nступени",
+                 "Пассивный\nподъём", "Довыведение"]
+    if positions is None:
+        positions = [(a + b) / 2 for a, b in zip(bounds[:-1], bounds[1:])]
+        if len(names) == 4:
+            positions[0] = bounds[0] + .4 * (bounds[1] - bounds[0])
+            positions[1] = bounds[1] + .55 * (bounds[2] - bounds[1])
+    for x, name in zip(positions, names):
+        ax.text(x, 1.045, name, transform=ax.get_xaxis_transform(),
+                ha="center", va="bottom", fontsize=fontsize, color=INK, linespacing=1.05)
+
+
 def trajectory():
-    fig, ax = single((9.8, 3.3))
+    fig, ax = single((9.8, 4.2))
     names = ["vertical", "pitch", "turn", "raise", "coast", "circularize"]
     labels = ["Вертикальный подъём", "Начальный разворот", "Гравитационный разворот",
-              "Первый верхний участок", "Пассивный участок", "Довыведение"]
+              "Первый активный участок\nвторой ступени", "Пассивный участок", "Довыведение"]
     for name, label, color in zip(names, labels, [BLUE, PURPLE, TEAL, ORANGE, GREY, RED]):
         mask = D["mode"] == name
         ax.plot(RE * D["phi"][mask], D["height"][mask], color=color, lw=2.7, label=label)
     ax.axhline(TARGET_H, color=BLUE, lw=1, ls=":")
     ax.set(xlabel="Дальность по поверхности, км", ylabel="Высота, км")
-    ax.legend(loc="lower right", ncol=2, frameon=False, fontsize=12.5,
+    zoom = ax.inset_axes([.54, .20, .42, .58])
+    for name, color in zip(names[:3], [BLUE, PURPLE, TEAL]):
+        mask = D["mode"] == name
+        zoom.plot(RE * D["phi"][mask], D["height"][mask], color=color, lw=2.5)
+    zoom.set(xlim=(-.06, 1.3), ylim=(-.15, 6.5), xlabel="Дальность, км", ylabel="Высота, км")
+    zoom.tick_params(labelsize=10)
+    zoom.xaxis.label.set_size(11)
+    zoom.yaxis.label.set_size(11)
+    zoom.set_title("Начало движения", fontsize=12, pad=5)
+    zoom.annotate("Вертикальный\nподъём", xy=(0, .14), xytext=(.28, .6),
+                  fontsize=11, color=BLUE, ha="left",
+                  arrowprops=dict(arrowstyle="-", color=BLUE, lw=.8))
+    zoom.annotate("Начальный\nразворот", xy=(.15, 1.8), xytext=(.62, 2.1),
+                  fontsize=11, color=PURPLE, ha="left",
+                  arrowprops=dict(arrowstyle="-", color=PURPLE, lw=.8))
+    zoom.annotate("Гравитационный\nразворот", xy=(.9, 4.8), xytext=(.05, 5.55),
+                  fontsize=11, color=TEAL, ha="left",
+                  arrowprops=dict(arrowstyle="-", color=TEAL, lw=.8))
+    mark_inset(ax, zoom, loc1=2, loc2=3, fc="none", ec=GREY, lw=.85)
+    ax.legend(loc="upper left", ncol=1, frameon=False, fontsize=12.5,
               columnspacing=1, handlelength=1.6, labelspacing=.25)
     save(fig, "ascent-trajectory-slide")
 
@@ -110,6 +147,7 @@ def state_history():
     axes[1].legend(loc="upper left", ncol=2, frameon=False)
     for ax in axes:
         time_axis(ax)
+        phase_labels(ax)
     save(fig, "ascent-height-speed-slide")
 
     fig, ax = single()
@@ -120,6 +158,7 @@ def state_history():
     time_axis(ax)
     ax.set_ylabel("Угол, град")
     ax.legend(loc="upper right", frameon=False)
+    phase_labels(ax, fontsize=12)
     save(fig, "ascent-angles-slide")
 
 
@@ -131,6 +170,7 @@ def propulsion():
     axes[1].set_ylabel("Тяга, МН")
     for ax in axes:
         time_axis(ax)
+        phase_labels(ax)
     save(fig, "ascent-propulsion-slide")
 
     fig, ax = single()
@@ -140,12 +180,13 @@ def propulsion():
     ax.set_ylabel(r"$n_T=F/(mg_0)$")
     time_axis(ax)
     ax.legend(loc="upper left", frameon=False)
+    phase_labels(ax, fontsize=12)
     save(fig, "ascent-load-slide")
 
 
 def aeroloads():
     fig, axes = pair()
-    early = T <= T1
+    early = np.isin(D["mode"], ["vertical", "pitch", "turn"])
     axes[0].plot(T[early], D["dynamic_pressure"][early] / 1000, lw=2.5, color=BLUE)
     axes[0].axhline(50., color=RED, ls=":", label="50 кПа")
     axes[0].set_ylabel(r"$q_{\rm dyn}$, кПа")
@@ -159,6 +200,11 @@ def aeroloads():
         for x in [CONST["vertical_duration_s"],
                   CONST["vertical_duration_s"] + CONST["pitch_duration_s"]]:
             ax.axvline(x, color=GREY, lw=.8, ls="--", alpha=.65)
+        phase_labels(ax,
+                     bounds=[0, CONST["vertical_duration_s"],
+                             CONST["vertical_duration_s"] + CONST["pitch_duration_s"], T1],
+                     names=["Вертикальный\nподъём", "Начальный\nразворот", "Гравитационный\nразворот"],
+                     positions=[-3, 31, (35 + T1) / 2])
     save(fig, "ascent-aeroloads-slide")
 
 
@@ -174,6 +220,7 @@ def osculating():
     axes[1].set_ylabel(r"$\mathcal{E}$, км²/с²")
     for ax in axes:
         time_axis(ax)
+        phase_labels(ax)
     save(fig, "ascent-osculating-orbit-slide")
 
 
@@ -209,6 +256,7 @@ def losses():
     axes[1].legend(loc="upper left", frameon=False)
     for ax in axes:
         time_axis(ax)
+        phase_labels(ax)
     save(fig, "ascent-losses-slide")
 
 

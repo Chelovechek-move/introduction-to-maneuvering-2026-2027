@@ -1,4 +1,6 @@
-% !TeX program = pdflatex
+% Сборка из корня проекта: latexmk 10/10.tex
+% !TeX program = latexmk
+% !TeX options = -r ../.latexmkrc -outdir=build -auxdir=build -synctex=1 -pdf -e '$success_cmd = "cp %D %R.pdf";' "%DOC_EXT%"
 % !TeX encoding = UTF-8
 \documentclass[11pt,aspectratio=169,t]{beamer}
 \input{../common/preamble.tex}
@@ -35,11 +37,8 @@
 \textbf{Начальное состояние}
 {\eqcompact
 \[
-\begin{aligned}
- \vect R(t_0)&=\vect R_0,\\
- \vect V(t_0)&=\vect V_0,\\
- m(t_0)&=m_0.
-\end{aligned}
+ \vect R(t_0)=\vect R_0,\quad
+ \vect V(t_0)=\vect V_0,\quad m(t_0)=m_0.
 \]
 }
 \textbf{Требуемое конечное состояние}
@@ -69,15 +68,31 @@
 
 \begin{frame}{Круговая целевая орбита}
 \relax\derivationmathspacing
+В общем случае целевая орбита может быть некруговой.
+Далее рассматривается круговая орбита радиуса $r_*$ в плоской модели.
 {\eqcompact
 \[
 \boxed{r(t_f)=r_*,\qquad V_r(t_f)=0,\qquad
  V_t(t_f)=V_*=\sqrt{\mu/r_*}.}
 \]
 }
-{\centering\includegraphics[width=\textwidth,height=42mm,keepaspectratio]{images/geometry-orbits-slide.pdf}\par}
-\figcaption{$r=\norm{\vect R}$, $H=r-R_E$; $V_r,V_t$ --- радиальная и трансверсальная скорости.
-При одинаковых $H$ и $V$ угол $\gamma$ меняет орбиту: проверяется весь набор конечных условий.}
+\figcaption{$r=\norm{\vect R}$, $H=r-R_E$; $V_r,V_t$ --- радиальная и трансверсальная скорости.}
+\smallskip
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\textbf{Круговая скорость}\par
+$V_*=\norm{\vect V_*}$ --- модуль круговой скорости.
+\par\smallskip
+При свободной фазе выбирается точка на заданной орбите.
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{Целевая плоскость}\par
+В пространственном случае дополнительно обеспечивается
+попадание в целевую плоскость.
+\par\smallskip
+Сама орбита, включая её плоскость, остаётся заданной.
+\end{column}
+\end{columns}
 \end{frame}
 
 % Динамика и масса: глава 2 методички.
@@ -245,7 +260,7 @@ $m_{p,1},m_{p,2}$ --- топливо. «ост» --- его остаток.
 }
 \begin{itemize}
 \setlength{\itemsep}{2pt}
- \item $\vect e_r,\vect e_t$ --- базис ОСК.
+ \item $\vect e_r,\vect e_t$ --- базис ОСК; $\vect e_t$ направлен к росту $\varphi$.
  \item $\gamma,\theta$ --- углы скорости и тяги над горизонтом.
  \item $\varphi$ --- угол положения от $X$ против часовой стрелки.
 \end{itemize}
@@ -282,7 +297,7 @@ $m_{p,1},m_{p,2}$ --- топливо. «ост» --- его остаток.
 \[
 \boxed{\begin{aligned}
  \dot r&=V\sin\gamma,\\
- \dot\varphi&=\pm\frac{V\cos\gamma}r,\\
+ \dot\varphi&=\frac{V\cos\gamma}r,\\
  \dot V&=\frac Fm\cos\beta-\frac Dm-\frac\mu{r^2}\sin\gamma,\\
  \dot\gamma&=\frac F{mV}\sin\beta
        +\left(\frac Vr-\frac\mu{Vr^2}\right)\cos\gamma,\\
@@ -290,8 +305,6 @@ $m_{p,1},m_{p,2}$ --- топливо. «ост» --- его остаток.
 \end{aligned}}
 \]
 }
-Знак $+$: $\vect e_t$ направлен к росту $\varphi$;
-знак $-$: к убыванию, как на предыдущей схеме.
 \end{column}
 \end{columns}
 При $V=0$ угол $\gamma$ не определён: старт рассчитывается в декартовых координатах.
@@ -312,38 +325,10 @@ $m_{p,1},m_{p,2}$ --- топливо. «ост» --- его остаток.
 
 \begin{frame}{Участки программы выведения}
 \relax\derivationmathspacing
-{\centering\includegraphics[width=\textwidth,height=26mm,keepaspectratio]{images/geometry-sequence-path-slide.pdf}\par}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.49\textwidth}
-\begin{enumerate}
-\setlength{\itemsep}{2pt}
- \item Вертикальный подъём.
- \item Начальный разворот тяги.
- \item Гравитационный разворот.
-\end{enumerate}
-\end{column}
-\begin{column}{.48\textwidth}
-\begin{enumerate}
-\setcounter{enumi}{3}
-\setlength{\itemsep}{2pt}
- \item Возможная пассивная дуга.
- \item Активное довыведение.
-\end{enumerate}
-Пассивная пауза нужна не во всех схемах.
-\end{column}
-\end{columns}
-\smallskip
-Начальный разворот задаёт исходные условия последующей траектории.
-Гравитационный разворот сам по себе не доказывает оптимальность.
-\end{frame}
-
-\begin{frame}{Направления на разных участках}
-\relax\derivationmathspacing
-{\centering\includegraphics[width=\textwidth,height=45mm,keepaspectratio]{images/geometry-sequence-frames-slide.pdf}\par}
-\smallskip
-В плотной атмосфере малый угол атаки ограничивает боковые нагрузки.
-На пассивном участке $F=0$: направление тяги не задаётся.
-Углы на схеме иллюстративные.
+\centering
+\includegraphics[width=.94\textwidth,height=18.5mm,keepaspectratio]{images/geometry-sequence-path-slide.pdf}\par
+\vspace{.5mm}
+\includegraphics[width=.94\textwidth,height=44mm,keepaspectratio]{images/geometry-sequence-frames-slide.pdf}\par
 \end{frame}
 
 % Потери и ограничения: глава 4 методички.
@@ -702,6 +687,29 @@ $A$ --- инерциальный азимут.
 \end{columns}
 \end{frame}
 
+\begin{frame}{Меридиональная плоскость}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.53\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=59mm,keepaspectratio]{images/geometry-launch-meridian-slide.pdf}
+\end{column}
+\begin{column}{.44\textwidth}
+Сечение проходит через площадку $P$ и ось вращения Земли.
+Векторы $\vect e_r$, $\vect e_N$ и $\vect k$ лежат в плоскости рисунка.
+{\eqcompact
+\[
+ \boxed{\vect k=\sin\phi\,\vect e_r+\cos\phi\,\vect e_N.}
+\]
+}
+$\phi$ --- широта площадки, отсчитываемая от экваториальной плоскости.
+\par\smallskip
+Вектор востока $\vect e_E$ перпендикулярен рисунку,
+направлен от читателя и обозначен кружком с крестом.
+\end{column}
+\end{columns}
+\end{frame}
+
 \begin{frame}{Целевая плоскость и космодром}
 \relax\derivationmathspacing
 \begin{columns}[T,onlytextwidth]
@@ -762,7 +770,7 @@ $\vect R_s(t)$ --- радиус-вектор космодрома $P(t)$.
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrr@{}}
 \toprule
-Параметр & 1-я & Верхняя\\\midrule
+Параметр & Первая & Вторая\\\midrule
 Топливо, т & $160$ & $45$\\
 Сухая масса, т & $16$ & $4$\\
 Тяга, МН & $3{,}5$ & $0{,}8$\\
@@ -818,7 +826,7 @@ $\vect R_s(t)$ --- радиус-вектор космодрома $P(t)$.
 Время работы $\AscentTOne$ с; масса перед разделением $70$ т, после него $54$ т.
 \end{column}
 \begin{column}{.49\textwidth}
-\textbf{Верхняя ступень}
+\textbf{Вторая ступень}
 \begin{enumerate}
 \setcounter{enumi}{3}
 \setlength{\itemsep}{4pt}
@@ -838,10 +846,7 @@ $\vect R_s(t)$ --- радиус-вектор космодрома $P(t)$.
 
 \begin{frame}{Траектория выведения}
 \relax\derivationmathspacing
-{\centering\includegraphics[width=\textwidth,height=46mm,keepaspectratio]{images/ascent-trajectory-slide.pdf}\par}
-\justifying
-Дальность равна $R_E\varphi$: в примере $\varphi$ отсчитывается от радиуса старта против часовой стрелки в сторону движения.
-Масштабы высоты и дальности различны.
+{\centering\includegraphics[width=\textwidth,height=64mm,keepaspectratio]{images/ascent-trajectory-slide.pdf}\par}
 \end{frame}
 
 \begin{frame}{Пристрелка длительностей}
@@ -854,7 +859,7 @@ $\vect R_s(t)$ --- радиус-вектор космодрома $P(t)$.
 В расчёте используются полные значения параметров.
 \end{column}
 \begin{column}{.44\textwidth}
-Длительности: $\tau_{\mathrm a}$ --- первого активного участка верхней ступени;
+Длительности: $\tau_{\mathrm a}$ --- первого активного участка второй ступени;
 $\tau_{\mathrm c}$ --- пассивной паузы; $\tau_{\mathrm d}$ --- довыведения.
 {\eqcompact\derivationmathspacing
 \[
@@ -884,7 +889,7 @@ $t_f=\AscentFinalTime$ с; приведённые параметры округ�
 \relax\derivationmathspacing
 {\centering\includegraphics[width=\textwidth,height=44mm,keepaspectratio]{images/ascent-height-speed-slide.pdf}\par}
 \justifying
-После первого активного участка верхней ступени: высота около $283$ км, $V_r=2{,}10$ км/с.
+После первого активного участка второй ступени: высота около $283$ км, $V_r=2{,}10$ км/с.
 На пассивной дуге ракета поднимается за счёт уменьшения кинетической энергии.
 \end{frame}
 
@@ -946,7 +951,7 @@ $t_f=\AscentFinalTime$ с; приведённые параметры округ�
 В начальном развороте $|\alpha|_{\max}\simeq2{,}68^\circ$;
 максимумы $q_{\mathrm{dyn}}$ и $q_{\mathrm{dyn}}|\alpha|$ равны $\AscentMaxQ$ кПа и $\AscentMaxQAlpha$ кПа$\cdot$рад.
 При тяге вдоль скорости $\alpha=0$.
-На верхнем участке рассогласование достигает $20{,}4^\circ$,
+На первом активном участке второй ступени рассогласование достигает $20{,}4^\circ$,
 но напор не превышает $0{,}323$ кПа.
 \end{frame}
 
@@ -965,15 +970,6 @@ $t_f=\AscentFinalTime$ с; приведённые параметры округ�
 \justifying
 На пассивном подъёме характеристическая скорость постоянна, а гравитационный интеграл растёт.
 Рулевые потери накапливаются прежде всего при $\theta=45^\circ$.
-\end{frame}
-
-\begin{frame}{Влияние начального разворота}
-\relax\derivationmathspacing
-{\centering\includegraphics[width=\textwidth,height=39mm,keepaspectratio]{images/ascent-program-comparison-slide.pdf}\par}
-\justifying
-При тех же длительностях разворот $16^\circ$ даёт высоту $793$ км, но перигей около $-126$ км.
-Разворот $24^\circ$ даёт высоту $501$ км и апсиды $447$, $1326$ км.
-Расход одинаков; соседние программы повторно не пристреливались.
 \end{frame}
 
 \begin{frame}{Результат расчётного примера}
@@ -997,7 +993,6 @@ $t_f=\AscentFinalTime$ с; приведённые параметры округ�
 \item $\norm{\vect{\mathcal R}}_2<10^{-11}$.
 \item Напор $\AscentMaxQ<50$ кПа.
 \item Перегрузка $\AscentMaxLoad<8$.
-\item Повторное интегрирование с более строгими допусками; массовый и скоростной балансы.
 \end{itemize}
 \end{block}
 \end{column}
