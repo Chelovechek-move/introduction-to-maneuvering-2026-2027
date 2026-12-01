@@ -1,0 +1,866 @@
+% Сборка из корня проекта: latexmk 11/11.tex
+% !TeX program = pdflatex
+% !TeX encoding = UTF-8
+\documentclass[11pt,aspectratio=169,t]{beamer}
+\input{../common/preamble.tex}
+\usepackage{booktabs,array}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\newcommand{\eqcompact}{\fontsize{10}{12}\selectfont}
+\newcommand{\figcaption}[1]{{\usebeamerfont{caption}\color{coursemuted}#1\par}}
+\newcommand{\derivationmathspacing}{%
+  \setlength{\abovedisplayskip}{2pt}%
+  \setlength{\belowdisplayskip}{3pt}%
+  \setlength{\abovedisplayshortskip}{2pt}%
+  \setlength{\belowdisplayshortskip}{2pt}%
+  \setlength{\jot}{2pt}}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\dd}{\mathop{}\!\mathrm d}
+\setcounter{lecture}{11}
+\title{Практические аспекты\\орбитальных операций}
+\date{1 декабря 2026 г.}
+\input{images/overview-values.tex}
+\input{images/timing-values.tex}
+
+\begin{document}
+
+\begin{frame}[plain]\titlepage\end{frame}
+
+% Предмет рассмотрения и обозначения practical-operations.tex.
+\begin{frame}{Орбитальные операции}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.48\textwidth}
+\justifying
+Планирование и выполнение манёвров при ошибках определения состояния,
+погрешностях исполнения и ограничениях бортовых систем.
+\par\smallskip
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Переходы между заданными орбитами.
+\item Коррекция орбиты и другие задачи управления движением.
+\item Анализ ошибок, расхода рабочего тела и сроков.
+\item Подготовка и контроль исполнения манёвров.
+\end{itemize}
+\end{column}
+\begin{column}{.49\textwidth}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item $\vect R,\vect V$ --- инерциальные положение и скорость.
+\item $r_p,r_a$ --- радиусы апсид от центра Земли.
+\item $\Delta\vect V$ --- мгновенное приращение скорости.
+\item $\Delta V$ --- характеристическая скорость манёвра; $J$ --- их сумма.
+\item $F,m,I_{\mathrm{sp}}$ --- тяга, текущая масса и удельный импульс.
+\end{itemize}
+{\eqcompact
+\[
+\Delta V=\norm{\Delta\vect V}
+\quad\text{для мгновенного манёвра}.
+\]}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Глава 1: классификация, последствия и этапы планирования.
+\begin{frame}{Типы ошибок}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item \textbf{Ошибки выведения.}\\
+Начальная орбита отличается от номинальной.
+\item \textbf{Ошибки наведения.}\\
+Направление воздействия отличается от требуемого.
+\item \textbf{Ошибки работы ДУ.}\\
+Отклонения тяги, удельного импульса, расхода или конфигурации двигателей.
+\end{itemize}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item \textbf{Опоздание манёвра.}\\
+Импульс сообщён при другом положении и скорости КА.
+\item \textbf{Пропуск манёвра.}\\
+Манёвр не выполнен в допустимом интервале времени.
+\item \textbf{Аварийное прекращение.}\\
+Часть манёвра выполнена, затем работа двигателя прервалась.
+\end{itemize}
+\end{column}
+\end{columns}
+\smallskip
+Ошибки могут сочетаться; проверяют допустимость дальнейшей программы.
+\end{frame}
+
+\begin{frame}{Последствия отклонений}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\begin{block}{Рабочее тело и время}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Исправление может потребовать дополнительного рабочего тела.
+\item Может увеличиться длительность программы.
+\item Прежняя цель может оказаться недостижимой.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{block}{Условия выполнения}
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item Сеансы связи и освещённость.
+\item Работа датчиков и полезной нагрузки.
+\item Допустимые направления импульсов.
+\item Моменты приложения и оставшиеся окна манёвров.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\justifying
+Проверяют располагаемую характеристическую скорость и ограничения.
+Пропуск последнего окна может сделать программу невыполнимой.
+Выборка не заменяет сценарии отказа ДУ и пропуска манёвра.
+\end{frame}
+
+\begin{frame}{Этапы планирования}
+\relax
+\textbf{До запуска:} номинальная программа, анализ отклонений и резервы.
+\par
+\textbf{В полёте:} оценка состояния и импульса, уточнение ДУ и программы.
+\par\smallskip
+{\centering
+\includegraphics[width=\textwidth,height=53mm,keepaspectratio]{images/overview-planning.pdf}\par}
+\end{frame}
+
+% Глава 2: ошибки выведения, учебная выборка и Galileo.
+\begin{frame}{Ошибки выведения}
+\relax\derivationmathspacing
+Переход с геопереходной орбиты на геостационарную.
+\par\smallskip
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\textbf{Учебный переход}
+{\eqcompact
+\[
+r_p=7000\ \text{км},\quad r_a=42164\ \text{км},
+\qquad i=6^\circ.
+\]
+\[
+V_c=\sqrt{\mu/r_a},\qquad
+\mu=398600.4418\ \text{км}^3/\text{с}^2.
+\]
+\[
+\boxed{\Delta V=\sqrt{V_a^2+V_c^2-2V_aV_c\cos i}.}
+\]}
+$V_a$ --- скорость в апогее исходной орбиты.
+Для номинальных данных:
+{\eqcompact\[
+\Delta V=\OvInjectionNominalDV\ \text{м/с}.
+\]}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Апогей --- на экваториальной линии узлов; угол между скоростями равен $i$.
+\item Один импульс увеличивает скорость и поворачивает плоскость.
+\item По фактической орбите пересчитывают манёвры, проверяют рабочее тело и время.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Разброс орбит выведения}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.68\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=48mm,keepaspectratio]{images/overview-injection.pdf}\par
+\figcaption{Требуемый апогейный импульс, м/с.}
+\end{column}
+\begin{column}{.29\textwidth}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item 400 учебных состояний.
+\item Независимые нормальные отклонения:
+\item для $r_p$: $120$ км;
+\item для $i$: $0.5^\circ$.
+\end{itemize}
+\smallskip
+При нехватке ресурса меняют сроки, последовательность или цель.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Исправление орбит Galileo}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.66\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=51mm,keepaspectratio]{images/galileo-orbits-slide.pdf}\par
+\figcaption{Ориентация орбит условно совмещена.}
+\end{column}
+\begin{column}{.31\textwidth}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Август 2014 г.: нештатные орбиты пятого и шестого спутников.
+\item Для пятого --- 11 манёвров за 17 дней.
+\item Перигей повышен, эксцентриситет уменьшен.
+\item Исправленная орбита осталась эллиптической.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Исправленная орбита Galileo}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.58\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=51mm,keepaspectratio]{images/galileo-heights-slide.pdf}\par
+\figcaption{Шкала высоты --- тысячи км; подписи апсид --- км.}
+\end{column}
+\begin{column}{.39\textwidth}
+\textbf{По данным ESA}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Исправленная орбита: $17200$--$25900$ км.
+\item Штатная круговая: $23222$ км.
+\item Снижено радиационное воздействие.
+\item Непрерывная работа датчика Земли; испытания навигационной нагрузки.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Глава 3: различие ошибок, геометрия, последствия и коррекция.
+\begin{frame}{Ошибки наведения}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\begin{block}{Ошибка наведения}
+\justifying
+Требуемая ориентация задаётся направлением расчётного импульса
+и расположением двигателя.
+\par\smallskip
+Фактическое направление тяги может отличаться от требуемого.
+Угол между ними характеризует ошибку наведения.
+\end{block}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{block}{Ошибка определения ориентации}
+\justifying
+Ориентация оценивается по измерениям датчиков.
+Расхождение между оценённой и фактической ориентацией
+является ошибкой её определения.
+\par\smallskip
+Совпадение оценённого направления с требуемым ещё не подтверждает точного исполнения.
+\end{block}
+\end{column}
+\end{columns}
+\smallskip
+Радиальное отклонение сохраняет плоскость, но меняет размеры,
+форму и положение линии апсид.
+\end{frame}
+
+\begin{frame}{Направление импульса}
+\relax\derivationmathspacing
+$D=100$ м/с; $\theta=5^\circ$ от трансверсали к положительной нормали.
+Модуль и момент приложения заданы точно.
+\par\smallskip
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.65\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=43mm,keepaspectratio]{images/overview-pointing-vectors-slide.pdf}\par
+\figcaption{Начала векторов совпадают.}
+\end{column}
+\begin{column}{.32\textwidth}
+{\eqcompact
+\[
+\Delta\vect V_{\text{план}}=D\vect e_t,
+\]
+\[
+\begin{aligned}
+\Delta\vect V_{\text{факт}}
+={}&D\cos\theta\,\vect e_t\\
+ &+D\sin\theta\,\vect e_n.
+\end{aligned}
+\]}
+$\vect e_t$ --- трансверсаль; $\vect e_n$ --- нормаль.
+\par\smallskip
+{\eqcompact
+\[
+\begin{aligned}
+D\cos\theta&=99.619\ \text{м/с},\\
+D\sin\theta&=8.716\ \text{м/с}.
+\end{aligned}
+\]}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Отклонение плоскости орбиты}
+\relax\derivationmathspacing
+Два независимых манёвра из одной исходной орбиты:
+$r_p=7000$ км, $r_a=42164$ км; $D=100$ м/с, $\theta=5^\circ$.
+\par\smallskip
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.51\textwidth}
+В апсидах $\vect V^-=V_0\vect e_t$.
+После манёвра компоненты полной скорости:
+{\eqcompact\[
+V_0+D\cos\theta,\qquad D\sin\theta.
+\]
+\[
+\boxed{\alpha=\arctan\frac{D\sin\theta}{V_0+D\cos\theta}.}
+\]}
+{\eqcompact
+\[
+\begin{array}{lrr}
+ &V_0,\ \text{м/с}&\alpha\\
+\text{Перигей}&9882.849&0.0500^\circ\\
+\text{Апогей}&1640.735&0.2869^\circ
+\end{array}
+\]}
+Плановый трансверсальный импульс сохраняет исходную плоскость.
+\end{column}
+\begin{column}{.46\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=46mm,keepaspectratio]{images/overview-pointing-plane-slide.pdf}\par
+\figcaption{В апогее полная скорость меньше.}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Учёт и коррекция наведения}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\textbf{До манёвра}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Проверить точность определения ориентации.
+\item Учесть оценённое направление тяги относительно корпуса КА.
+\item Воспроизводимое смещение включить в модель наведения.
+\item Остаточную неопределённость учесть в анализе ошибок и резерве на коррекцию.
+\end{itemize}
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{После манёвра}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Определить достигнутую орбиту, пересчитать оставшуюся программу.
+\item Коррекцию плоскости импульсом выполнять на линии пересечения плоскостей.
+\item Проверить также размеры и форму орбиты.
+\item При соблюдении допусков оставшейся программой отдельная коррекция не требуется.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% Глава 4: пять аспектов работы ДУ.
+\begin{frame}{Характеристическая скорость}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\textbf{Манёвр с конечной тягой}
+{\eqcompact
+\[
+\boxed{\Delta V=\int_{t_b}^{t_e}\frac Fm\,\dd t.}
+\]}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item $t_b,t_e$ --- начало и конец работы двигателя.
+\item $F$ --- модуль тяги.
+\item $m$ --- текущая масса КА.
+\end{itemize}
+Интегрируется модуль тягового ускорения.
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{Характеристики двигателя}
+{\eqcompact
+\[
+c=g_0I_{\mathrm{sp}},\qquad
+g_0=9.80665\ \text{м/с}^2.
+\]}
+$c$ --- скорость истечения;
+$I_{\mathrm{sp}}$ --- удельный импульс.
+\par\smallskip
+\justifying
+Изменение орбитальной скорости зависит также от направления тяги,
+гравитации и остальных сил. Оно не равно в общем случае
+характеристической скорости.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Удельный импульс}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+При постоянной скорости истечения $c$:
+{\eqcompact
+\[
+\Delta V=c\ln\frac{m_0}{m_f},
+\]
+\[
+\boxed{\Delta m=m_0\left(1-\exp\left[-\frac{\Delta V}{c}\right]\right).}
+\]}
+$m_0,m_f$ --- массы до и после манёвра;
+$\Delta m$ --- расход рабочего тела.
+\par\smallskip
+При $m_0=2000$ кг и $\Delta V=100$ м/с:
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item $300$ с: $\OvFuelNominal$ кг;
+\item $270$ с: $\OvFuelLowIsp$ кг.
+\end{itemize}
+\end{column}
+\begin{column}{.48\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=49mm,keepaspectratio]{images/overview-propulsion-isp-slide.pdf}\par
+\figcaption{$m_0=2000$ кг, $\Delta V=100$ м/с.}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Отклонение уровня тяги}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+При постоянных $F$ и $I_{\mathrm{sp}}$ массовый расход постоянен:
+{\eqcompact
+\[
+\boxed{t_e-t_b=\frac{c\Delta m}{F}.}
+\]
+\[
+\begin{array}{lr}
+F,\ \text{Н}&t_e-t_b,\ \text{с}\\
+450&\OvDurationNominal\\
+300&\OvDurationLowThrust
+\end{array}
+\]}
+\justifying
+Для тех же $100$ м/с при $I_{\mathrm{sp}}=300$ с снижение тяги
+увеличивает длительность, но в этой модели не меняет расход.
+\par\smallskip
+Вариант $300$ Н превышает предел $600$ с.
+\end{column}
+\begin{column}{.48\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=50mm,keepaspectratio]{images/overview-propulsion-thrust-slide.pdf}\par
+\figcaption{Предел длительности задан для учебного примера.}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Учёт отклонений ДУ}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\begin{block}{Снижение удельного импульса}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Для тех же манёвров возрастает расход рабочего тела.
+\item Снижается располагаемая характеристическая скорость.
+\item Расход рассчитывают с учётом неопределённости $I_{\mathrm{sp}}$ и резерва.
+\item Уточняют расход оставшихся манёвров.
+\end{itemize}
+\end{block}
+\end{column}
+\begin{column}{.48\textwidth}
+\begin{block}{Снижение тяги}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Пересчитывают длительность и конечную орбиту.
+\item При недопустимой длительности проверяют разбиение.
+\item Другой вариант --- иная конфигурация двигателей.
+\item Нужны повторные запуски; соблюдают тепловые, орбитальные и временные ограничения.
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Отказ основного двигателя}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.66\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=54mm,keepaspectratio]{images/overview-akatsuki.pdf}\par
+\end{column}
+\begin{column}{.31\textwidth}
+\textbf{Akatsuki}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item 2010 г.: выход на орбиту Венеры не выполнен.
+\item 2015 г.: двигатели ориентации, около 20 минут работы.
+\item Выход на орбиту подтверждён по измерениям.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Доступность компонентов}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.64\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=51mm,keepaspectratio]{images/overview-mixture-feed-slide.pdf}\par
+\figcaption{Учебная конфигурация ДУ; параметры не относятся к Akatsuki.}
+\end{column}
+\begin{column}{.33\textwidth}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Основной: два компонента.
+\item Резервный: только топливо.
+\item Окислитель недоступен резервному режиму.
+\item Характеристическую скорость определяет запас доступных выбранной ДУ компонентов.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Повторяемость работы ДУ}
+\relax
+{\centering
+\includegraphics[width=\textwidth,height=34mm,keepaspectratio]{images/overview-repeatability.pdf}\par}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\justifying
+\textbf{Систематическое смещение.}
+Учебный недобор $1.5\%$ сочетается с отклонениями между манёврами.
+Воспроизводимое смещение учитывают при расчёте следующих команд.
+\end{column}
+\begin{column}{.48\textwidth}
+\justifying
+\textbf{Остаточный разброс.}
+Калибровка его не устраняет. Неопределённость учитывают при проверке
+допусков и назначении резерва; в полёте смещение и разброс оценивают по измерениям.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Соотношение компонентов}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.52\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=49mm,keepaspectratio]{images/overview-mixture-residual-slide.pdf}\par
+\figcaption{Остаток топлива.}
+\end{column}
+\begin{column}{.45\textwidth}
+$K$ --- отношение расходуемых масс: окислитель / топливо.
+\par\smallskip
+$50$ кг топлива и $80$ кг окислителя: $K=1.6$.
+При фактическом $K=1.8$:
+{\eqcompact\[
+m_{\text{топ,ост}}=50-\frac{80}{1.8}
+=\OvMixtureResidual\ \text{кг}.
+\]}
+\justifying
+Запасы планируют раздельно с учётом неопределённости $K$.
+По остаткам определяют массу, доступную выбранной ДУ.
+\end{column}
+\end{columns}
+\end{frame}
+
+% Глава 5: опоздание, пропуск, аварийное прекращение.
+\begin{frame}{Опоздание манёвра}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.63\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=51.5mm,keepaspectratio]{images/overview-delay-orbit-slide.pdf}\par
+\figcaption{Меняются положение, скорость и местные направления.}
+\end{column}
+\begin{column}{.34\textwidth}
+Исходная орбита:
+{\eqcompact\setlength{\belowdisplayskip}{2pt}\[
+r_p=7000\ \text{км},\quad r_a=12000\ \text{км}.
+\]}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item В апогее: $100$ м/с по трансверсали.
+\item Целевой перигей: $\TimingTargetRp$ км.
+\item При позднем импульсе меняются оба радиуса апсид.
+\item Линия апсид, фаза и срок свободны.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Коррекция при опоздании}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.53\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=53mm,keepaspectratio]{images/overview-delay-cost-slide.pdf}\par
+\figcaption{Добавка к номинальным $100$ м/с для выбранной схемы.}
+\end{column}
+\begin{column}{.44\textwidth}
+После запоздалого импульса:
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item В следующем перигее понизить апогей до $12000$ км.
+\item В апогее довести перигей до целевого.
+\end{enumerate}
+{\eqcompact\[
+\begin{array}{rr}
+\text{Задержка, с}&\text{Добавка к }J,\ \text{м/с}\\
+120&\TimingDelayShortCost\\
+600&\TimingDelayMediumCost\\
+900&\TimingDelayLongCost
+\end{array}
+\]}
+$J$ включает запоздалый импульс и оба исправляющих.
+Нужный резерв связывают с допустимой задержкой.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Пропуск манёвра}
+\relax
+КА продолжает движение по предманёвренной орбите.
+Меняются последующие события, фазирование и условия следующих манёвров.
+\par\smallskip
+{\centering
+\includegraphics[width=\textwidth,height=37mm,keepaspectratio]{images/overview-missed.pdf}\par}
+\justifying
+В принятой модели можно дождаться следующего апогея и выполнить прежние
+$100$ м/с. Период исходной орбиты $\TimingInitialPeriod$ с;
+те же размеры целевой орбиты достигаются позже.
+\end{frame}
+
+\begin{frame}{Выбор нового окна}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\textbf{Сравнение в учебном примере}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Задержка $120$ с и выбранная коррекция: завершение примерно через $9539$ с.
+\item Ожидание апогея: примерно через $9215$ с, $J=100$ м/с.
+\item В этом сравнении перенос на новое окно требует меньших времени и $J$.
+\end{itemize}
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{Ограничения решения}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Конечный срок в модели свободен.
+\item Требования к фазе могут изменить сравнение.
+\item Важны возмущения и доступность аппарата.
+\item Пропуск окна не означает переноса всей программы ровно на один виток.
+\end{itemize}
+\end{column}
+\end{columns}
+\smallskip
+Перед выдачей поздней команды сравнивают варианты, включая ожидание нового окна.
+\end{frame}
+
+\begin{frame}{Аварийное прекращение манёвра}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.46\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=56mm,keepaspectratio]{images/overview-abort-orbits-slide.pdf}\par
+\end{column}
+\begin{column}{.51\textwidth}
+\textbf{Протяжённый манёвр}
+\par\smallskip
+Начало в апогее; тяга по текущей трансверсали.
+{\eqcompact
+\[
+\begin{aligned}
+r_p&=7000\ \text{км},\quad r_a=12000\ \text{км},\\
+F&=450\ \text{Н},\quad m_0=2000\ \text{кг},\\
+I_{\mathrm{sp}}&=300\ \text{с}.
+\end{aligned}
+\]}
+План: $\TimingBurnDuration$ с для $100$ м/с.
+\par\smallskip
+Показаны оскулирующие орбиты, зависящие от момента прекращения тяги.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Орбита после прекращения тяги}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.53\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=55mm,keepaspectratio]{images/overview-abort-elements-slide.pdf}\par
+\end{column}
+\begin{column}{.44\textwidth}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item После половины планового времени: $\TimingAbortHalfDV$ м/с.
+\item Доля времени отличается от доли характеристической скорости: масса убывает, $F/m$ растёт.
+\item Полный протяжённый манёвр:
+{\eqcompact\[
+r_p\approx7461.6\ \text{км},\quad r_a\approx12002.9\ \text{км}.
+\]}
+\item Это номинальная конечная орбита расчёта; она отличается от орбиты после мгновенного импульса.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Действия после прекращения}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\textbf{Причины и первые действия}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Температура, скорость вращения, ориентация вне допуска.
+\item Отказ двигателя или ошибка программы.
+\item Безопасное состояние; телеметрия и прогноз сопровождения.
+\end{itemize}
+\smallskip
+Резервные сценарии готовят заранее.
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{Уточнение программы}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Определить орбиту и фактический импульс.
+\item Проверить ДУ и допустимость повторного запуска.
+\item Пересчитать моменты, величины и направления оставшихся манёвров.
+\end{itemize}
+\smallskip
+Исполнения остатка прежней длительности недостаточно.
+\end{column}
+\end{columns}
+\end{frame}
+
+% Глава 6: тот же операционный цикл и пример решения.
+\begin{frame}{Цикл орбитальных операций}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+{\centering
+\includegraphics[width=\linewidth,height=48mm,keepaspectratio]{images/overview-cycle-top-slide.pdf}\par}
+\smallskip
+\justifying
+Номинальный и резервный прогнозы.
+\end{column}
+\begin{column}{.48\textwidth}
+{\centering
+\includegraphics[width=\linewidth,height=30mm,keepaspectratio]{images/overview-cycle-bottom-slide.pdf}\par}
+\smallskip
+\justifying
+Параметры преобразуют в команды и проверяют их в имитационной модели.
+\par\smallskip
+Возможны загрузка по связи и автономное исполнение.
+После манёвра --- новые оценки и повторение цикла.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Реконструкция и калибровка}
+\relax
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\textbf{Разные источники данных}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Команда задаёт требуемое исполнение.
+\item Телеметрия подтверждает события и помогает выявить причины отклонений.
+\item Орбитальные измерения позволяют оценить достигнутое движение.
+\end{itemize}
+\smallskip
+\justifying
+Реконструкция оценивает выполненное воздействие,
+сравнение с планом выявляет расхождение,
+калибровка уточняет модель исполнения.
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{Условия оценки}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item Скорости сравнивают в одну эпоху и в одной системе координат.
+\item Для протяжённого манёвра отделяют тяговое изменение от действия гравитации и возмущений.
+\item По одному модулю импульса нельзя независимо определить тягу, массу, расход и $I_{\mathrm{sp}}$.
+\end{itemize}
+Орбитальные данные и телеметрию рассматривают совместно.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Решение при пониженной тяге}
+\relax\derivationmathspacing
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\textbf{Уточнённая модель перед манёвром}
+{\eqcompact
+\[
+m=2000\ \text{кг},\quad I_{\mathrm{sp}}=300\ \text{с},
+\]
+\[
+F=300\ \text{Н вместо }450\ \text{Н}.
+\]
+\[
+\Delta V=100\ \text{м/с}
+\quad\Rightarrow\quad t_e-t_b=\OvDurationLowThrust\ \text{с}.
+\]}
+\justifying
+Допустимая длительность --- $600$ с.
+За это время КА получит $\OvLimitedDV$ м/с:
+требование не выполнено.
+\par\smallskip
+Уточнённые характеристики ДУ используются в расчёте манёвров,
+прогнозе событий и формировании команд.
+\end{column}
+\begin{column}{.48\textwidth}
+\textbf{Проверка вариантов}
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item Разделение воздействия между несколькими манёврами с допустимыми паузами.
+\item Другая конфигурация двигателей.
+\item Изменение программы маневрирования.
+\end{enumerate}
+\smallskip
+Для каждого варианта: траектория и события, целевые условия,
+ограничения и расход рабочего тела; затем подготовка команд
+и проверка исполнения.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Литература}
+\relax
+\setbeamertemplate{bibliography item}{\insertbiblabel}
+\begin{thebibliography}{9}
+\bibitem{diprinzio}
+DiPrinzio M. \textit{Methods of Orbital Maneuvering}.
+AIAA, 2019. Гл.~15: анализ ошибок, реконструкция,
+калибровка и цикл орбитальных операций.
+\bibitem{esa-recovery}
+ESA. \href{https://www.esa.int/Newsroom/Press_Releases/Galileo_satellite_recovered_and_transmitting_navigation_signals}
+{\textit{Galileo satellite recovered and transmitting navigation signals}}.
+3 December 2014.
+\bibitem{esa-facts}
+ESA. \href{https://www.esa.int/Applications/Satellite_navigation/Galileo/Facts_and_figures}
+{\textit{Galileo: Facts and figures}}.
+Высоты штатной и исправленной орбит.
+\bibitem{jaxa-plan}
+JAXA. \href{https://www.isas.jaxa.jp/topics/files/20150206_akatsuki.pdf}
+{\textit{Akatsuki: повторная попытка выхода на орбиту Венеры}}.
+6 February 2015.
+\bibitem{jaxa-burn}
+JAXA. \href{https://www.jaxa.jp/press/2015/12/20151207_akatsuki_j.html}
+{\textit{Результат работы двигателей ориентации при выходе Akatsuki на орбиту Венеры}}.
+7 December 2015.
+\bibitem{jaxa-result}
+JAXA. \href{https://global.jaxa.jp/press/2015/12/20151209_akatsuki.html}
+{\textit{Venus Climate Orbiter «AKATSUKI» Inserted Into Venus' Orbit}}.
+9 December 2015.
+\end{thebibliography}
+\end{frame}
+
+\end{document}
