@@ -191,12 +191,13 @@ def propulsion_figure(d):
     fig, axs = plt.subplots(1,2,figsize=(10.0,4.2))
     ax=axs[0]
     ax.plot(q['isp_grid_s'],q['propellant_curve_kg'],color=BLUE,lw=2.5)
-    for isp,dm,color in [(300,q['nominal_propellant_kg'],GREEN),
-                         (270,q['low_isp_propellant_kg'],ORANGE)]:
+    for isp,dm,color,label_pos,align in [
+        (300,q['nominal_propellant_kg'],GREEN,(224,61.8),'left'),
+        (270,q['low_isp_propellant_kg'],ORANGE,(323,84),'right')]:
         ax.plot(isp,dm,'o',ms=7,color=color)
         ax.annotate(f'{isp} с: {dm:.2f} кг'.replace('.',','),
-            xy=(isp,dm), xytext=(isp-37,dm+5.5),
-            color=color,fontsize=11.8,
+            xy=(isp,dm), xytext=label_pos,
+            color=color,fontsize=11.8,ha=align,va='bottom',
             arrowprops={'arrowstyle':'-','color':color,'lw':1.})
     ax.set_title('а) Удельный импульс и расход',loc='left',pad=12)
     ax.set_xlabel(r'$I_{\mathrm{sp}}$, с')
@@ -257,7 +258,7 @@ def mixture_figure(d):
         ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle='round,pad=.009,rounding_size=.02',
                                    facecolor=color+'12',edgecolor=color,lw=1.4))
         ax.text(x+w/2,y+h/2,label,ha='center',va='center',fontsize=12.2,color=INK)
-    box(.025,.69,.36,.18,'Горючее\n50 кг',BLUE)
+    box(.025,.69,.36,.18,'Топливо\n50 кг',BLUE)
     box(.58,.69,.36,.18,'Окислитель\n80 кг',ORANGE)
     box(.05,.31,.46,.19,'Основной\nдвухкомпонентный',GRAY)
     box(.56,.11,.42,.19,'Резервный\nоднокомпонентный',GREEN)
@@ -269,7 +270,7 @@ def mixture_figure(d):
     line([.76,.76,.51],[.69,.405,.405],ORANGE)
     line([.20,.015,.015,.77,.77],[.58,.58,.04,.04,.11],GREEN,'--')
     ax.text(.60,.60,'Два компонента',fontsize=11.5,color=GRAY,ha='center')
-    ax.text(.32,.185,'Только\nгорючее',fontsize=11.5,color=GREEN,ha='center',va='center')
+    ax.text(.32,.185,'Только\nтопливо',fontsize=11.5,color=GREEN,ha='center',va='center')
     ax.text(.49,.95,'Условная схема подачи',fontsize=11.5,color=GRAY,ha='center')
     ax=axs[1]
     ax.set_title('б) Окислитель закончился раньше',loc='left',pad=13)
@@ -283,7 +284,7 @@ def mixture_figure(d):
     ax.annotate('Осталось\n5,56 кг',xy=(0,47.2),xytext=(.43,61.5),
                 fontsize=12,color=ORANGE,ha='center',
                 arrowprops={'arrowstyle':'-','color':ORANGE,'lw':1.1})
-    ax.set_xticks(xx,['Горючее','Окислитель'],fontsize=12)
+    ax.set_xticks(xx,['Топливо','Окислитель'],fontsize=12)
     ax.set_ylim(0,95);ax.set_xlim(-.55,1.55)
     ax.set_ylabel('Масса, кг')
     ax.text(.5,.97,'Фактическое O/F = 1,8',transform=ax.transAxes,

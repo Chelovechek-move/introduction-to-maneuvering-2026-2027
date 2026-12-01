@@ -3,15 +3,24 @@
   "rp_km": 7000.0,
   "ra_km": 42164.0,
   "D_m_s": 100.0,
-  "true_pointing_error_deg": 1.0,
-  "estimated_pointing_error_deg": 0.7,
+  "true_pointing_error_deg": 5.0,
+  "actual_impulse_rtn_m_s": [
+    0.0,
+    99.61946980917456,
+    8.715574274765817
+  ],
   "speeds_perigee_apogee_m_s": [
     9882.849072493744,
     1640.7348332097579
   ],
   "plane_angle_perigee_apogee_deg": [
-    0.010016687013341179,
-    0.057444570313785734
+    0.05002424931016018,
+    0.28693091204546173
   ],
-  "note": "Separate 100 m/s manoeuvres; same initial orbit and normal pointing error. All vectors on left share the same origin. Sensor estimate is illustrative."
+  "independent_plane_angle_deg": [
+    0.05002424931016018,
+    0.28693091204546173
+  ],
+  "plane_angle_check_abs_tolerance_deg": 1e-12,
+  "note": "Separate manoeuvres from the same initial orbit; exact magnitude and epoch, error toward positive normal only. No attitude-estimation error is modelled."
 }

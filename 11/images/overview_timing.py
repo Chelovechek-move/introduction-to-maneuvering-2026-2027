@@ -303,7 +303,7 @@ def delay_figure(data):
     ax.set_ylabel('Добавочная характеристическая\nскорость, м/с', fontsize=12)
     ax.text(.04, .96, 'Две последующие коррекции\nразмеров орбиты',
             transform=ax.transAxes, va='top', fontsize=12, color=INK)
-    ax.text(.04, .82, 'Цена выбранной схемы,\nне минимум по всем планам',
+    ax.text(.04, .82, '$\\Delta J$ для заданной\nсхемы коррекции',
             transform=ax.transAxes, va='top', fontsize=10.8, color=GRAY)
     fig.subplots_adjust(left=.075, right=.985, bottom=.18, top=.86, wspace=.43)
     save(fig, 'overview-delay')
@@ -383,13 +383,13 @@ def abort_figure(data):
         bot.plot(x, ya, 'o', color=col, ms=6)
     top.set_ylabel('Радиус перигея, км', fontsize=12)
     bot.set_ylabel('Рост радиуса апогея, км', fontsize=12)
-    bot.set_xlabel('Время работы до остановки, % плана', fontsize=12)
+    bot.set_xlabel('Момент прерывания, % длительности', fontsize=12)
     top.tick_params(labelbottom=False)
     bot.set_xticks([0, 25, 50, 75, 100])
     top.set_xlim(-3, 103)
     top.set_ylim(6970, 7515)
     bot.set_ylim(min(-.03, -.03*max(ra)), 1.1*max(ra))
-    top.set_title('Размеры орбиты после остановки', fontsize=13.5, pad=13)
+    top.set_title('Параметры орбиты при прерывании', fontsize=13.5, pad=13)
     fig.subplots_adjust(left=.075, right=.985, top=.86, bottom=.16)
     save(fig, 'overview-abort')
 
